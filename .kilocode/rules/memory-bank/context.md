@@ -1,87 +1,81 @@
-# Active Context: Next.js Starter Template
+# Active Context: Lucky 7 Game App
 
 ## Current State
 
-**Template Status**: ✅ Ready for development
+**App Status**: ✅ Live - Lucky 7 game application deployed
 
-The template is a clean Next.js 16 starter with TypeScript and Tailwind CSS 4. It's ready for AI-assisted expansion to build any type of application.
+A lottery-style game app where players deposit money (min UGX 500), select 7 lucky digits, and the admin determines winners manually.
 
 ## Recently Completed
 
-- [x] Base Next.js 16 setup with App Router
-- [x] TypeScript configuration with strict mode
-- [x] Tailwind CSS 4 integration
-- [x] ESLint configuration
-- [x] Memory bank documentation
-- [x] Recipe system for common features
+- [x] Lucky 7 game app with Next.js 16
+- [x] Player deposit system (min UGX 500)
+- [x] 7-digit lucky number selector
+- [x] Virtual account system for tracking deposits
+- [x] Admin dashboard with player entries table
+- [x] Winner selection system (manual)
+- [x] Withdrawal system for admin to mobile money
+- [x] Prize structure (10,000x jackpot down to 2x)
+- [x] localStorage persistence for data
 
 ## Current Structure
 
 | File/Directory | Purpose | Status |
 |----------------|---------|--------|
-| `src/app/page.tsx` | Home page | ✅ Ready |
+| `src/app/page.tsx` | Home/Player page | ✅ Ready |
+| `src/app/admin/page.tsx` | Admin dashboard | ✅ Ready |
 | `src/app/layout.tsx` | Root layout | ✅ Ready |
 | `src/app/globals.css` | Global styles | ✅ Ready |
-| `.kilocode/` | AI context & recipes | ✅ Ready |
+| `src/lib/types.ts` | TypeScript types | ✅ Ready |
+| `src/lib/storage.ts` | localStorage utilities | ✅ Ready |
+| `src/components/` | UI components | ✅ Ready |
+| `SPEC.md` | Detailed specification | ✅ Ready |
 
-## Current Focus
+## Features
 
-The template is ready. Next steps depend on user requirements:
+### Player Features
+- Deposit minimum UGX 500
+- Enter name and phone number
+- Select 7 lucky digits (0-9)
+- View deposit confirmation
+- See transaction history
 
-1. What type of application to build
-2. What features are needed
-3. Design/branding preferences
+### Admin Features
+- View all player entries in table
+- Filter entries by status (pending/winner/lost)
+- Search by name, phone, or digits
+- Mark entries as Winner or Lost
+- Set custom prize amount
+- View total deposits, payouts, and available balance
+- Withdraw funds to mobile money number
 
-## Quick Start Guide
+## How to Use
 
-### To add a new page:
+### For Players:
+1. Visit the home page
+2. Enter name and phone number
+3. Deposit minimum UGX 500
+4. Pick 7 lucky digits
+5. Submit and wait for results
 
-Create a file at `src/app/[route]/page.tsx`:
-```tsx
-export default function NewPage() {
-  return <div>New page content</div>;
-}
-```
+### For Admin:
+1. Go to `/admin` page
+2. Review all player entries
+3. Determine winners manually (look at deposited numbers)
+4. Click "Win" to mark a winner
+5. Set the prize amount
+6. Withdraw available balance to your mobile money
 
-### To add components:
+## Technical Notes
 
-Create `src/components/` directory and add components:
-```tsx
-// src/components/ui/Button.tsx
-export function Button({ children }: { children: React.ReactNode }) {
-  return <button className="px-4 py-2 bg-blue-600 text-white rounded">{children}</button>;
-}
-```
-
-### To add a database:
-
-Follow `.kilocode/recipes/add-database.md`
-
-### To add API routes:
-
-Create `src/app/api/[route]/route.ts`:
-```tsx
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json({ message: "Hello" });
-}
-```
-
-## Available Recipes
-
-| Recipe | File | Use Case |
-|--------|------|----------|
-| Add Database | `.kilocode/recipes/add-database.md` | Data persistence with Drizzle + SQLite |
-
-## Pending Improvements
-
-- [ ] Add more recipes (auth, email, etc.)
-- [ ] Add example components
-- [ ] Add testing setup recipe
+- Data stored in localStorage (browser)
+- No real payment integration (virtual system)
+- Admin manually determines winners from deposited entries
+- Prize amounts set manually by admin
 
 ## Session History
 
 | Date | Changes |
 |------|---------|
 | Initial | Template created with base setup |
+| 2026-03-11 | Implemented Lucky 7 game app with all features |

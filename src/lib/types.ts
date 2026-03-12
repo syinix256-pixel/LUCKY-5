@@ -24,6 +24,8 @@ export interface AppState {
   entries: PlayerEntry[];
   transactions: Transaction[];
   settings: AppSettings;
+  winningDigits?: string; // The winning numbers for the current draw
+  lastDrawDate?: string;   // When the winning numbers were generated
 }
 
 export interface AppSettings {

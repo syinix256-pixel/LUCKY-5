@@ -8,7 +8,7 @@ import { PlayerTable } from '@/components/PlayerTable';
 import { WithdrawalForm } from '@/components/WithdrawalForm';
 import { WinnerModal } from '@/components/WinnerModal';
 import { AppState, PlayerEntry } from '@/lib/types';
-import { getInitialState, addEntry, updateEntryStatus, addWithdrawal, getAvailableBalance, getProfit } from '@/lib/storage';
+import { getInitialState, addEntry, updateEntryStatus, addWithdrawal, getAvailableBalance, generateWinningDigits, setWinningDigits, countMatchingDigits, calculatePrize, checkEntriesAgainstWinningDigits } from '@/lib/storage';
 
 function initializeState(): AppState {
   if (typeof window === 'undefined') {
@@ -26,6 +26,9 @@ export default function AdminPage() {
   const [state, setState] = useState<AppState | null>(() => initializeState());
   const [selectedWinner, setSelectedWinner] = useState<PlayerEntry | null>(null);
   const [prizeInput, setPrizeInput] = useState('');
+  const [showDrawSection, setShowDrawSection] = useState(false);
+  const [winningDigits, setWinningDigitsInput] = useState(state?.winningDigits || '');
+  const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
     // Check if admin is authenticated
@@ -35,52 +38,62 @@ export default function AdminPage() {
     }
   }, [router]);
 
-  // Auto-win logic: when profit reaches 50000 UGX, automatically select a winner
-  const checkAutoWin = () => {
-    if (!state) return;
-    
-    const profit = getProfit(state);
-    const PROFIT_TARGET = 50000;
-    
-    // Check if profit has reached target and there are pending entries
-    if (profit >= PROFIT_TARGET) {
-      const pendingEntries = state.entries.filter(e => e.status === 'pending');
-      
-      if (pendingEntries.length > 0) {
-        // Auto-select a random pending entry as winner
-        const randomIndex = Math.floor(Math.random() * pendingEntries.length);
-        const winner = pendingEntries[randomIndex];
-        
-        // Calculate prize (less than profit - e.g., 40% of profit)
-        const prizeAmount = Math.floor(profit * 0.4);
-        
-        // Mark as winner automatically
-        const newState = updateEntryStatus(winner.id, 'winner', prizeAmount, state);
-        setState(newState);
-        
-        // Show auto-win notification
-        alert(`🎉 AUTO-WIN TRIGGERED!\n\nPlayer: ${winner.name}\nPrize: ${prizeAmount.toLocaleString()} UGX\n\nProfit after payout: ${(profit - prizeAmount).toLocaleString()} UGX`);
-      }
+  // Initialize winning digits from state
+  useEffect(() => {
+    if (state?.winningDigits) {
+      // Use a timeout to avoid calling setState during render
+      const timer = setTimeout(() => {
+        setWinningDigitsInput(state.winningDigits || '');
+      }, 0);
+      return () => clearTimeout(timer);
     }
+  }, [state?.winningDigits]);
+
+  const handleGenerateWinningNumbers = async () => {
+    setIsGenerating(true);
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    const newWinningDigits = generateWinningDigits();
+    setWinningDigitsInput(newWinningDigits);
+    
+    if (state) {
+      setState(setWinningDigits(newWinningDigits, state));
+    }
+    
+    setIsGenerating(false);
+    setShowDrawSection(false);
   };
 
-  // Check for auto-win after state changes
-  useEffect(() => {
-    // Small delay to ensure state is fully updated
-    const timer = setTimeout(() => {
-      checkAutoWin();
-    }, 100);
-    return () => clearTimeout(timer);
-  }, [state]);
+  const handleCheckEntries = () => {
+    if (!state || !winningDigits || winningDigits.length !== 5) {
+      alert('Please generate winning numbers first!');
+      return;
+    }
 
-  const handleMarkWinner = (entryId: string) => {
+    // Check entries against winning numbers
+    const newState = checkEntriesAgainstWinningDigits(state);
+    setState(newState);
+
+    // Count results
+    const winners = newState.entries.filter(e => e.status === 'winner');
+    const losers = newState.entries.filter(e => e.status === 'lost');
+    
+    alert(`✅ Results Checked!\n\nWinning Numbers: ${winningDigits.slice(0, 2)} ${winningDigits.slice(2)}\n\nWinners: ${winners.length}\nLost: ${losers.length}`);
+  };
+
+  const handleManualWinner = (entryId: string) => {
     if (!state) return;
     
     const entry = state.entries.find(e => e.id === entryId);
     if (!entry) return;
     
-    // Set the entry and show prize input modal
-    const defaultPrize = entry.amount * 10; // Default 10x multiplier
+    // If we have winning digits, auto-calculate the prize
+    let defaultPrize = entry.amount * 10;
+    if (winningDigits && winningDigits.length === 5) {
+      const matches = countMatchingDigits(entry.digits, winningDigits);
+      defaultPrize = calculatePrize(matches, entry.amount);
+    }
+    
     setSelectedWinner(entry);
     setPrizeInput(defaultPrize.toString());
   };
@@ -123,6 +136,7 @@ export default function AdminPage() {
   }
 
   const availableBalance = getAvailableBalance(state);
+  const pendingCount = state.entries.filter(e => e.status === 'pending').length;
 
   return (
     <div className="admin-container">
@@ -141,12 +155,83 @@ export default function AdminPage() {
         </div>
       </div>
 
+      {/* Draw Section - Generate Winning Numbers */}
+      <div className="card" style={{ marginBottom: '1.5rem', background: winningDigits ? 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)' : 'var(--card-bg)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <h3 style={{ margin: 0, fontWeight: '600' }}>🎲 Lottery Draw</h3>
+            <p style={{ margin: '0.5rem 0 0', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+              Generate winning numbers and check all entries
+            </p>
+          </div>
+          
+          {winningDigits && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div className="winning-digits-display">
+                <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Winning Numbers:</span>
+                <span className="winning-digits">{winningDigits.slice(0, 2)} {winningDigits.slice(2)}</span>
+              </div>
+            </div>
+          )}
+          
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            {!winningDigits ? (
+              <button 
+                onClick={() => setShowDrawSection(!showDrawSection)}
+                className="submit-btn"
+                style={{ padding: '0.75rem 1.5rem', fontSize: '0.875rem' }}
+              >
+                🎯 Generate Winning Numbers
+              </button>
+            ) : (
+              <>
+                <button 
+                  onClick={handleGenerateWinningNumbers}
+                  disabled={isGenerating}
+                  className="nav-link"
+                  style={{ background: 'var(--accent)', color: 'white', border: 'none', cursor: 'pointer' }}
+                >
+                  🔄 Regenerate
+                </button>
+                {pendingCount > 0 && (
+                  <button 
+                    onClick={handleCheckEntries}
+                    className="submit-btn"
+                    style={{ padding: '0.75rem 1.5rem', fontSize: '0.875rem' }}
+                  >
+                    ✅ Check All Entries ({pendingCount} pending)
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        {showDrawSection && !winningDigits && (
+          <div style={{ marginTop: '1rem', padding: '1rem', background: 'rgba(0,0,0,0.2)', borderRadius: '8px' }}>
+            <p style={{ margin: '0 0 1rem', fontSize: '0.875rem' }}>
+              Click generate to create random winning numbers for this draw. 
+              All pending entries will be checked against these numbers.
+            </p>
+            <button 
+              onClick={handleGenerateWinningNumbers}
+              disabled={isGenerating}
+              className="submit-btn"
+              style={{ width: '100%' }}
+            >
+              {isGenerating ? 'Generating...' : '🎲 Generate 5 Winning Digits'}
+            </button>
+          </div>
+        )}
+      </div>
+
       <AdminStats state={state} />
 
       <div className="admin-grid">
         <PlayerTable 
           entries={state.entries}
-          onMarkWinner={handleMarkWinner}
+          winningDigits={winningDigits}
+          onMarkWinner={handleManualWinner}
           onMarkLost={handleMarkLost}
         />
 
@@ -160,11 +245,11 @@ export default function AdminPage() {
             <div className="card" style={{ marginTop: '1rem' }}>
               <h3 style={{ marginBottom: '1rem', fontWeight: '600' }}>💡 Quick Tips</h3>
               <ul style={{ paddingLeft: '1.25rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-                <li style={{ marginBottom: '0.5rem' }}>Review all player entries in the table</li>
-                <li style={{ marginBottom: '0.5rem' }}>Click &quot;Win&quot; to mark a player as winner</li>
-                <li style={{ marginBottom: '0.5rem' }}>Set the prize amount based on digit matches</li>
-                <li style={{ marginBottom: '0.5rem' }}>Use &quot;Lose&quot; for non-winning entries</li>
-                <li>Withdraw available balance to your mobile money</li>
+                <li style={{ marginBottom: '0.5rem' }}>Generate winning numbers first</li>
+                <li style={{ marginBottom: '0.5rem' }}>Click &quot;Check All Entries&quot; to auto-verify winners</li>
+                <li style={{ marginBottom: '0.5rem' }}>5 digits match = 3.5x prize</li>
+                <li style={{ marginBottom: '0.5rem' }}>4 digits match = 2x prize</li>
+                <li>Or manually mark winners/losers</li>
               </ul>
             </div>
           )}
@@ -197,11 +282,30 @@ export default function AdminPage() {
                     {selectedWinner.digits.slice(0, 3)} {selectedWinner.digits.slice(3)}
                   </span>
                 </div>
+
+                {winningDigits && winningDigits.length === 5 && (
+                  <div className="winner-field">
+                    <span className="field-label">Winning Digits</span>
+                    <span className="field-value digits" style={{ color: '#4ade80' }}>
+                      {winningDigits.slice(0, 3)} {winningDigits.slice(3)}
+                    </span>
+                  </div>
+                )}
                 
                 <div className="winner-field">
                   <span className="field-label">Bet Amount</span>
                   <span className="field-value">{selectedWinner.amount.toLocaleString()} UGX</span>
                 </div>
+                
+                {winningDigits && winningDigits.length === 5 && (
+                  <div className="winner-field">
+                    <span className="field-label">Auto-Calculated Prize</span>
+                    <span className="field-value" style={{ color: '#4ade80' }}>
+                      {calculatePrize(countMatchingDigits(selectedWinner.digits, winningDigits), selectedWinner.amount).toLocaleString()} UGX
+                      ({countMatchingDigits(selectedWinner.digits, winningDigits)} digits match)
+                    </span>
+                  </div>
+                )}
                 
                 <div className="winner-field" style={{ flexDirection: 'column', gap: '0.5rem' }}>
                   <span className="field-label">Prize Amount (UGX)</span>

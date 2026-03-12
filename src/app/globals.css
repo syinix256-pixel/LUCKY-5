@@ -307,6 +307,64 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bet-numbers {
+  color: white;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* Winning Numbers Display */
+.winning-digits-display {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+}
+
+.winning-digits {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #4ade80;
+  letter-spacing: 2px;
+}
+
+/* Match Badge in Table */
+.match-info {
+  text-align: center;
+}
+
+.match-badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+  color: #052e16;
+  font-weight: 700;
+  font-size: 0.75rem;
+  border-radius: 4px;
+}
+
+.no-match {
+  color: var(--text-secondary);
+}
+
+/* Potential win highlight */
+tr.potential-win {
+  background: rgba(74, 222, 128, 0.1);
+}
+
+tr.potential-win:hover {
+  background: rgba(74, 222, 128, 0.15);
+}
+
+.digits-badge.matched {
+  background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+  color: #052e16;
 }
 
 /* Auto Digits Info */

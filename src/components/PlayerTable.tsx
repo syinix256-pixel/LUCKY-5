@@ -2,15 +2,16 @@
 
 import { useState } from 'react';
 import { PlayerEntry } from '@/lib/types';
-import { formatCurrency, formatDate } from '@/lib/storage';
+import { formatCurrency, formatDate, countMatchingDigits } from '@/lib/storage';
 
 interface PlayerTableProps {
   entries: PlayerEntry[];
+  winningDigits?: string;
   onMarkWinner: (entryId: string) => void;
   onMarkLost: (entryId: string) => void;
 }
 
-export function PlayerTable({ entries, onMarkWinner, onMarkLost }: PlayerTableProps) {
+export function PlayerTable({ entries, winningDigits, onMarkWinner, onMarkLost }: PlayerTableProps) {
   const [filter, setFilter] = useState<'all' | 'pending' | 'winner' | 'lost'>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -28,6 +29,16 @@ export function PlayerTable({ entries, onMarkWinner, onMarkLost }: PlayerTablePr
       return `${digits.slice(0, 3)} ${digits.slice(3)}`;
     }
     return digits;
+  };
+
+  // Get match info for highlighting
+  const getMatchInfo = (playerDigits: string) => {
+    if (!winningDigits || winningDigits.length !== 5) return null;
+    const matches = countMatchingDigits(playerDigits, winningDigits);
+    if (matches >= 4) {
+      return matches;
+    }
+    return null;
   };
 
   return (
@@ -70,6 +81,7 @@ export function PlayerTable({ entries, onMarkWinner, onMarkLost }: PlayerTablePr
                 <th>Name</th>
                 <th>Phone</th>
                 <th>Digits</th>
+                {winningDigits && <th>Match</th>}
                 <th>Amount</th>
                 <th>Date</th>
                 <th>Status</th>
@@ -78,52 +90,68 @@ export function PlayerTable({ entries, onMarkWinner, onMarkLost }: PlayerTablePr
               </tr>
             </thead>
             <tbody>
-              {filteredEntries.map((entry, index) => (
-                <tr key={entry.id} className={`status-${entry.status}`}>
-                  <td className="row-number">{index + 1}</td>
-                  <td className="player-name">{entry.name}</td>
-                  <td className="player-phone">{entry.phone}</td>
-                  <td className="player-digits">
-                    <span className="digits-badge">{formatDigits(entry.digits)}</span>
-                  </td>
-                  <td className="player-amount">{formatCurrency(entry.amount)}</td>
-                  <td className="player-date">{formatDate(entry.date)}</td>
-                  <td>
-                    <span className={`status-badge ${entry.status}`}>
-                      {entry.status === 'pending' && '⏳'}
-                      {entry.status === 'winner' && '🏆'}
-                      {entry.status === 'lost' && '❌'}
-                      {' '}{entry.status.charAt(0).toUpperCase() + entry.status.slice(1)}
-                    </span>
-                  </td>
-                  <td className="player-prize">
-                    {entry.prize ? formatCurrency(entry.prize) : '-'}
-                  </td>
-                  <td className="actions-cell">
-                    {entry.status === 'pending' && (
-                      <div className="action-buttons">
-                        <button
-                          onClick={() => onMarkWinner(entry.id)}
-                          className="btn-win"
-                          title="Mark as Winner"
-                        >
-                          🏆 Win
-                        </button>
-                        <button
-                          onClick={() => onMarkLost(entry.id)}
-                          className="btn-lose"
-                          title="Mark as Lost"
-                        >
-                          ❌ Lose
-                        </button>
-                      </div>
+              {filteredEntries.map((entry, index) => {
+                const matchInfo = getMatchInfo(entry.digits);
+                return (
+                  <tr key={entry.id} className={`status-${entry.status} ${matchInfo ? 'potential-win' : ''}`}>
+                    <td className="row-number">{index + 1}</td>
+                    <td className="player-name">{entry.name}</td>
+                    <td className="player-phone">{entry.phone}</td>
+                    <td className="player-digits">
+                      <span className={`digits-badge ${matchInfo ? 'matched' : ''}`}>
+                        {formatDigits(entry.digits)}
+                      </span>
+                    </td>
+                    {winningDigits && (
+                      <td className="match-info">
+                        {matchInfo ? (
+                          <span className="match-badge">{matchInfo}/5</span>
+                        ) : entry.status === 'pending' ? (
+                          <span className="no-match">-</span>
+                        ) : (
+                          <span className="no-match">-</span>
+                        )}
+                      </td>
                     )}
-                    {entry.status !== 'pending' && (
-                      <span className="completed-text">Completed</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                    <td className="player-amount">{formatCurrency(entry.amount)}</td>
+                    <td className="player-date">{formatDate(entry.date)}</td>
+                    <td>
+                      <span className={`status-badge ${entry.status}`}>
+                        {entry.status === 'pending' && '⏳'}
+                        {entry.status === 'winner' && '🏆'}
+                        {entry.status === 'lost' && '❌'}
+                        {' '}{entry.status.charAt(0).toUpperCase() + entry.status.slice(1)}
+                      </span>
+                    </td>
+                    <td className="player-prize">
+                      {entry.prize ? formatCurrency(entry.prize) : '-'}
+                    </td>
+                    <td className="actions-cell">
+                      {entry.status === 'pending' && (
+                        <div className="action-buttons">
+                          <button
+                            onClick={() => onMarkWinner(entry.id)}
+                            className="btn-win"
+                            title="Mark as Winner"
+                          >
+                            🏆 Win
+                          </button>
+                          <button
+                            onClick={() => onMarkLost(entry.id)}
+                            className="btn-lose"
+                            title="Mark as Lost"
+                          >
+                            ❌ Lose
+                          </button>
+                        </div>
+                      )}
+                      {entry.status !== 'pending' && (
+                        <span className="completed-text">Completed</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

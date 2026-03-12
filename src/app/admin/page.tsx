@@ -8,7 +8,7 @@ import { PlayerTable } from '@/components/PlayerTable';
 import { WithdrawalForm } from '@/components/WithdrawalForm';
 import { WinnerModal } from '@/components/WinnerModal';
 import { AppState, PlayerEntry } from '@/lib/types';
-import { getInitialState, addEntry, updateEntryStatus, addWithdrawal, getAvailableBalance } from '@/lib/storage';
+import { getInitialState, addEntry, updateEntryStatus, addWithdrawal, getAvailableBalance, getProfit } from '@/lib/storage';
 
 function initializeState(): AppState {
   if (typeof window === 'undefined') {
@@ -34,6 +34,44 @@ export default function AdminPage() {
       router.push('/admin/login');
     }
   }, [router]);
+
+  // Auto-win logic: when profit reaches 50000 UGX, automatically select a winner
+  const checkAutoWin = () => {
+    if (!state) return;
+    
+    const profit = getProfit(state);
+    const PROFIT_TARGET = 50000;
+    
+    // Check if profit has reached target and there are pending entries
+    if (profit >= PROFIT_TARGET) {
+      const pendingEntries = state.entries.filter(e => e.status === 'pending');
+      
+      if (pendingEntries.length > 0) {
+        // Auto-select a random pending entry as winner
+        const randomIndex = Math.floor(Math.random() * pendingEntries.length);
+        const winner = pendingEntries[randomIndex];
+        
+        // Calculate prize (less than profit - e.g., 40% of profit)
+        const prizeAmount = Math.floor(profit * 0.4);
+        
+        // Mark as winner automatically
+        const newState = updateEntryStatus(winner.id, 'winner', prizeAmount, state);
+        setState(newState);
+        
+        // Show auto-win notification
+        alert(`🎉 AUTO-WIN TRIGGERED!\n\nPlayer: ${winner.name}\nPrize: ${prizeAmount.toLocaleString()} UGX\n\nProfit after payout: ${(profit - prizeAmount).toLocaleString()} UGX`);
+      }
+    }
+  };
+
+  // Check for auto-win after state changes
+  useEffect(() => {
+    // Small delay to ensure state is fully updated
+    const timer = setTimeout(() => {
+      checkAutoWin();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [state]);
 
   const handleMarkWinner = (entryId: string) => {
     if (!state) return;

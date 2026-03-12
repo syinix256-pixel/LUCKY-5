@@ -151,3 +151,19 @@ export function formatDate(dateString: string): string {
     minute: '2-digit',
   });
 }
+
+// Generate random 5 digits for player
+export function generateRandomDigits(): string {
+  let digits = '';
+  for (let i = 0; i < 5; i++) {
+    digits += Math.floor(Math.random() * 10).toString();
+  }
+  return digits;
+}
+
+// Calculate profit (total deposits - total payouts)
+export function getProfit(state: AppState): number {
+  const totalDeposits = getTotalDeposits(state);
+  const totalPayouts = getTotalWithdrawals(state);
+  return totalDeposits - totalPayouts;
+}

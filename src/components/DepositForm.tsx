@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { LuckyDigits } from './LuckyDigits';
 import { PlayerEntry } from '@/lib/types';
-import { formatCurrency } from '@/lib/storage';
+import { formatCurrency, generateRandomDigits } from '@/lib/storage';
 
 interface DepositFormProps {
   onSubmit: (entry: Omit<PlayerEntry, 'id' | 'date' | 'status'>) => void;
@@ -14,10 +13,10 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState('');
-  const [digits, setDigits] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [generatedDigits, setGeneratedDigits] = useState<string | null>(null);
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -37,10 +36,6 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
       newErrors.amount = `Minimum deposit is ${formatCurrency(minDeposit)}`;
     }
 
-    if (digits.length !== 5) {
-      newErrors.digits = 'Please enter all 5 digits';
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -55,6 +50,12 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
     // Simulate processing
     await new Promise((resolve) => setTimeout(resolve, 500));
 
+    // Auto-generate random digits
+    const digits = generateRandomDigits();
+    setGeneratedDigits(digits);
+
+    const amountNum = parseInt(amount);
+
     onSubmit({
       name: name.trim(),
       phone: phone.trim(),
@@ -62,15 +63,17 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
       amount: amountNum,
     });
 
-    // Reset form
+    // Reset form (but keep generated digits shown in success)
     setName('');
     setPhone('');
     setAmount('');
-    setDigits('');
     setIsSubmitting(false);
     setShowSuccess(true);
 
-    setTimeout(() => setShowSuccess(false), 3000);
+    setTimeout(() => {
+      setShowSuccess(false);
+      setGeneratedDigits(null);
+    }, 5000);
   };
 
   const amountNum = parseInt(amount);
@@ -79,7 +82,7 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
     <div className="deposit-form-container">
       {showSuccess && (
         <div className="success-banner">
-          🎉 Deposit successful! Good luck!
+          🎉 Deposit successful! Your lucky numbers: <strong>{generatedDigits?.slice(0, 3)} {generatedDigits?.slice(3)}</strong>
         </div>
       )}
 
@@ -124,14 +127,12 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
           <span className="input-hint">Minimum: {formatCurrency(minDeposit)}</span>
         </div>
 
-        <LuckyDigits
-          value={digits}
-          onChange={setDigits}
-          error={!!errors.digits}
-        />
-        {errors.digits && <span className="error-text digits-error">{errors.digits}</span>}
+        {/* Auto-generated digits info */}
+        <div className="auto-digits-info">
+          <p>🎲 Numbers will be auto-generated for you after deposit</p>
+        </div>
 
-        {amountNum >= minDeposit && digits.length === 5 && (
+        {amountNum >= minDeposit && (
           <div className="bet-preview">
             <span className="bet-label">Your Bet:</span>
             <span className="bet-amount">{formatCurrency(amountNum)}</span>

@@ -54,7 +54,7 @@ export default function Home() {
       <main className="container">
         <section className="hero">
           <h1>LUCKY <span>5</span></h1>
-          <p>Pick your lucky 5 digits and win big! Deposit as low as UGX 500 and test your luck.</p>
+          <p>Deposit as low as UGX 500 and get auto-generated lucky 5 digits. Win big when you match the numbers!</p>
         </section>
 
         <div className="main-grid">
@@ -82,8 +82,8 @@ export default function Home() {
             
             <div className="step-card">
               <div className="step-number">2</div>
-              <h3 className="step-title">Pick 5 Digits</h3>
-              <p className="step-desc">Choose your lucky 5 numbers from 0-9</p>
+              <h3 className="step-title">Auto-Generated Numbers</h3>
+              <p className="step-desc">Your lucky 5 digits will be generated automatically after deposit</p>
             </div>
             
             <div className="step-card">

@@ -4,7 +4,7 @@
 
 - **Project Name**: Lucky 5
 - **Type**: Web Application (Game/Dashboard)
-- **Core Functionality**: A lottery-style game where players deposit money (minimum UGX 500), select 5 lucky digits, and the admin determines winners from deposited entries.
+- **Core Functionality**: A lottery-style game where players deposit money (minimum UGX 500), receive auto-generated 5 lucky digits, and winners are automatically selected when the admin profit reaches UGX 50,000.
 - **Target Users**: Game players and admin/operator
 
 ---
@@ -56,7 +56,7 @@
 **Pages**:
 1. **Home/Player Page** (`/`) - Main game interface
 2. **Admin Login** (`/admin/login`) - Admin authentication
-3. **Admin Dashboard** (`/admin`) - For managing game and picking winners
+3. **Admin Dashboard** (`/admin`) - For managing game and viewing stats
 
 ---
 
@@ -74,10 +74,10 @@
   - Player Name (text input, required)
   - Phone Number (text input, required - for mobile money)
   - Deposit Amount (number input, min UGX 500, required)
-- **Lucky 5 Digits Selection**:
-  - 5 digit input boxes (0-9)
-  - Auto-advance to next box on input
-  - Display as grouped: XX XXX format
+- **Auto-Generated Digits**:
+  - Numbers are automatically generated after deposit
+  - Display shows "Numbers will be auto-generated for you after deposit"
+  - After successful deposit, shows the generated 5-digit number
 - **Submit Button**: "Deposit & Play" - green, prominent
 - **Validation**: All fields required, min deposit UGX 500
 
@@ -97,8 +97,14 @@
 - **Stats Cards**:
   - Total Deposits
   - Total Players
-  - Total Winners Picked
+  - Pending Entries
+  - Winners Picked
+  - Total Paid Out
   - Available Balance (for withdrawal)
+- **Profit Progress Card**:
+  - Shows current profit (deposits - payouts)
+  - Progress bar towards UGX 50,000 target
+  - Auto-win trigger notification
 - **Player Entries Table**:
   - Name, Phone, Amount, 5 Digits, Date, Status
   - Filter by date, status
@@ -111,7 +117,6 @@
 ### 5. Winner Display
 
 - Modal or highlighted card showing winning entry
-- Confetti animation on win
 - Prize amount display
 
 ---
@@ -123,7 +128,7 @@
 1. **Player Registration & Deposit**
    - Minimum deposit: UGX 500
    - Player enters name, phone number
-   - Selects 5 lucky digits (0-9 each)
+   - **Numbers are auto-generated** (random 5 digits)
    - Deposit creates virtual account entry
 
 2. **Admin Authentication**
@@ -143,23 +148,25 @@
    - Filter/sort entries by date, status
    - Manually mark entries as Winner or Lost
    - View total balance available for withdrawal
+   - **Profit tracking with auto-win progress**
 
 5. **Withdrawal System**
    - Admin can withdraw available balance
    - Enter mobile money number
    - Records withdrawal history
 
-6. **Winner Determination**
-   - Admin reviews all deposited numbers
-   - Manually selects winners
-   - Winners marked with status update
-   - Prize calculation (configurable multiplier)
+6. **Auto-Win System**
+   - **Trigger**: When admin profit reaches UGX 50,000
+   - **Mechanism**: Automatically selects a random pending entry as winner
+   - **Prize**: 40% of current profit (less than total profit)
+   - **Notification**: Alert shows winner details and remaining profit
+   - **Progress**: Visual progress bar in admin dashboard
 
 ### Prize Structure (Configurable)
 
 - Match all 5 digits: 3.5x bet
 - Match first 4 digits (in order): 2x bet
-- Default: Admin determines prize manually
+- **Auto-win prize**: 40% of current profit (auto-calculated)
 - **Note**: For 4-digit wins, the FIRST 4 digits must match in exact order (positions 1-4)
 
 ### Data Storage
@@ -173,29 +180,40 @@
 
 ### Player Features
 
-- [ ] Can deposit minimum UGX 500
-- [ ] Can enter name and phone number
-- [ ] Can select exactly 5 digits
-- [ ] Receives confirmation of deposit
-- [ ] Can see their deposit history
+- [x] Can deposit minimum UGX 500
+- [x] Can enter name and phone number
+- [x] **Receives auto-generated 5 digits after deposit**
+- [x] Receives confirmation of deposit
+- [x] Can see their deposit history
 
 ### Admin Features
 
-- [ ] Can login with username/password
-- [ ] Can view all player entries in table
-- [ ] Can filter entries by date
-- [ ] Can mark entries as Winner or Lost
-- [ ] Can view total deposits balance
-- [ ] Can withdraw balance to mobile money
-- [ ] Can see withdrawal history
+- [x] Can login with username/password
+- [x] Can view all player entries in table
+- [x] Can filter entries by date
+- [x] Can mark entries as Winner or Lost
+- [x] Can view total deposits balance
+- [x] Can view profit progress towards UGX 50,000
+- [x] **Auto-win triggers at UGX 50,000 profit**
+- [x] Can withdraw balance to mobile money
+- [x] Can see withdrawal history
+
+### Auto-Win System
+
+- [x] Profit calculated as (Total Deposits - Total Payouts)
+- [x] Progress bar shows progress towards UGX 50,000 target
+- [x] When profit >= UGX 50,000, system auto-selects winner
+- [x] Winner is random selection from pending entries
+- [x] Prize is 40% of current profit (less than total profit)
+- [x] Admin notified of auto-win via alert
 
 ### Visual Requirements
 
-- [ ] Responsive on mobile, tablet, desktop
-- [ ] Green/Gold color scheme applied
-- [ ] Smooth animations on interactions
-- [ ] Form validation with error messages
-- [ ] Loading states on actions
+- [x] Responsive on mobile, tablet, desktop
+- [x] Green/Gold color scheme applied
+- [x] Smooth animations on interactions
+- [x] Form validation with error messages
+- [x] Loading states on actions
 
 ---
 
@@ -214,13 +232,13 @@ src/
 ├── components/
 │   ├── Header.tsx           # Navigation header
 │   ├── DepositForm.tsx      # Player deposit form
-│   ├── LuckyDigits.tsx      # 5-digit selector
+│   ├── LuckyDigits.tsx      # 5-digit selector (for display only)
 │   ├── VirtualAccount.tsx   # Account balance display
-│   ├── AdminStats.tsx       # Stats cards
+│   ├── AdminStats.tsx       # Stats cards + profit progress
 │   ├── PlayerTable.tsx      # Player entries table
 │   ├── WithdrawalForm.tsx   # Admin withdrawal form
 │   └── WinnerModal.tsx      # Winner announcement
 └── lib/
-    ├── storage.ts            # localStorage helpers
+    ├── storage.ts            # localStorage helpers + auto-generate digits
     └── types.ts             # TypeScript types
 ```

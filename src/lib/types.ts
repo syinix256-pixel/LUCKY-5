@@ -1,7 +1,17 @@
 // Types for Lucky 5 App
 
+export interface Player {
+  id: string;
+  name: string;
+  phone: string;
+  pin: string; // 4-digit PIN for account security
+  balance: number; // Virtual account balance
+  createdAt: string;
+}
+
 export interface PlayerEntry {
   id: string;
+  playerId: string; // Link to player account
   name: string;
   phone: string;
   digits: string; // 5 digits as string e.g. "12345"
@@ -13,14 +23,16 @@ export interface PlayerEntry {
 
 export interface Transaction {
   id: string;
-  type: 'deposit' | 'withdrawal';
+  type: 'deposit' | 'withdrawal' | 'bet' | 'win';
   amount: number;
   phone?: string; // For withdrawals
   date: string;
+  playerId?: string; // Link to player account
   entryId?: string; // Link to player entry for wins
 }
 
 export interface AppState {
+  players: Player[]; // All registered players
   entries: PlayerEntry[];
   transactions: Transaction[];
   settings: AppSettings;

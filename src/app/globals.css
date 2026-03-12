@@ -492,6 +492,169 @@ tr.potential-win:hover {
   transform: none;
 }
 
+/* Player Section */
+.player-section {
+  margin-bottom: 2rem;
+}
+
+.player-info {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  border-radius: 16px;
+  padding: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.player-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.player-name {
+  color: white;
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.player-balance {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.player-balance strong {
+  color: #FCD34D;
+  font-size: 1.5rem;
+}
+
+.player-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.login-prompt {
+  background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+  border-radius: 16px;
+  padding: 1.5rem;
+  text-align: center;
+  color: white;
+}
+
+.login-prompt p {
+  margin-bottom: 1rem;
+  font-size: 1.125rem;
+}
+
+.login-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+/* Buttons */
+.btn {
+  padding: 0.75rem 1.5rem;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: none;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: white;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(5, 150, 105, 0.4);
+}
+
+.btn-secondary {
+  background: white;
+  color: var(--primary);
+}
+
+.btn-secondary:hover {
+  background: #F1F5F9;
+}
+
+.btn-outline {
+  background: transparent;
+  color: white;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.btn-outline:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: white;
+}
+
+/* Balance Display */
+.balance-display {
+  background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+  padding: 1rem;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: white;
+  font-size: 1rem;
+}
+
+.balance-display strong {
+  color: #FCD34D;
+  font-size: 1.5rem;
+}
+
+/* Login Required */
+.login-required {
+  text-align: center;
+  padding: 2rem;
+}
+
+.login-required h3 {
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.login-required p {
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+/* Deposit Hint */
+.deposit-hint {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+}
+
+.deposit-hint a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.deposit-hint a:hover {
+  text-decoration: underline;
+}
+
+.bet-after {
+  width: 100%;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+}
+
 /* Success Banner */
 .success-banner {
   background: linear-gradient(135deg, var(--success) 0%, #059669 100%);

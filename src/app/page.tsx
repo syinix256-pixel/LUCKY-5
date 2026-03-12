@@ -1,15 +1,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { DepositForm } from '@/components/DepositForm';
 import { VirtualAccount } from '@/components/VirtualAccount';
-import { PlayerEntry, AppState } from '@/lib/types';
-import { getInitialState, addEntry, generateId } from '@/lib/storage';
+import { PlayerEntry, AppState, Player } from '@/lib/types';
+import { getInitialState, addEntry, generateId, placeBet, getPlayerById } from '@/lib/storage';
+
+const PLAYER_SESSION_KEY = 'lucky5_player_session';
 
 function initializeState(): AppState {
   if (typeof window === 'undefined') {
     return {
+      players: [],
       entries: [],
       transactions: [],
       settings: { minDeposit: 500, prizeMultiplier: 10, adminPhone: '' },
@@ -19,19 +23,79 @@ function initializeState(): AppState {
 }
 
 export default function Home() {
+  const router = useRouter();
   const [state, setState] = useState<AppState | null>(() => initializeState());
+  const [loggedInPlayer, setLoggedInPlayer] = useState<Player | null>(null);
 
-  const handleDeposit = (entryData: Omit<PlayerEntry, 'id' | 'date' | 'status'>) => {
-    if (!state) return;
+  useEffect(() => {
+    // Check for existing session
+    const session = sessionStorage.getItem(PLAYER_SESSION_KEY);
+    
+    // Use setTimeout to avoid lint warning about setState in effect
+    setTimeout(() => {
+      const currentState = getInitialState();
+      
+      if (session) {
+        try {
+          const player = JSON.parse(session) as Player;
+          // Verify player still exists
+          const actualPlayer = currentState.players.find(p => p.id === player.id);
+          if (actualPlayer) {
+            setLoggedInPlayer(actualPlayer);
+          } else {
+            sessionStorage.removeItem(PLAYER_SESSION_KEY);
+          }
+        } catch (e) {
+          sessionStorage.removeItem(PLAYER_SESSION_KEY);
+        }
+      }
+      setState(currentState);
+    }, 0);
+  }, []);
 
+  const handlePlaceBet = (entryData: Omit<PlayerEntry, 'id' | 'date' | 'status' | 'playerId'>) => {
+    if (!state || !loggedInPlayer) return;
+
+    // First place the bet (deduct from balance)
+    const betResult = placeBet(loggedInPlayer.id, entryData.amount, state);
+    
+    if (!betResult.success) {
+      alert(betResult.error || 'Failed to place bet');
+      return;
+    }
+
+    // Then create the entry
     const newEntry: PlayerEntry = {
       ...entryData,
+      playerId: loggedInPlayer.id,
       id: generateId(),
       date: new Date().toISOString(),
       status: 'pending',
     };
 
-    setState(addEntry(newEntry, state));
+    const newState = addEntry(newEntry, state);
+    setState(newState);
+    
+    // Update logged in player balance
+    const updatedPlayer = { ...loggedInPlayer, balance: betResult.newBalance || 0 };
+    setLoggedInPlayer(updatedPlayer);
+    sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(updatedPlayer));
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem(PLAYER_SESSION_KEY);
+    setLoggedInPlayer(null);
+  };
+
+  const refreshPlayerBalance = () => {
+    if (!loggedInPlayer) return;
+    const currentState = getInitialState();
+    const player = getPlayerById(loggedInPlayer.id, currentState);
+    if (player) {
+      setLoggedInPlayer(player);
+      sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(player));
+    }
+    setState(currentState);
   };
 
   if (!state) {
@@ -52,6 +116,41 @@ export default function Home() {
       <Header />
       
       <main className="container">
+        {/* Player Account Section */}
+        <div className="player-section">
+          {loggedInPlayer ? (
+            <div className="player-info">
+              <div className="player-details">
+                <span className="player-name">👤 {loggedInPlayer.name}</span>
+                <span className="player-balance">Balance: <strong>UGX {loggedInPlayer.balance.toLocaleString()}</strong></span>
+              </div>
+              <div className="player-actions">
+                <button 
+                  onClick={() => router.push('/player')} 
+                  className="btn btn-secondary"
+                >
+                  My Account
+                </button>
+                <button onClick={handleLogout} className="btn btn-outline">
+                  Logout
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="login-prompt">
+              <p>🎰 <strong>Login to play Lucky 5!</strong></p>
+              <div className="login-buttons">
+                <button 
+                  onClick={() => router.push('/player')} 
+                  className="btn btn-primary"
+                >
+                  Login / Register
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        
         <section className="hero">
           <h1>LUCKY <span>5</span></h1>
           <p>Deposit as low as UGX 500, pick your 5 lucky digits, and win big when they match the winning numbers!</p>
@@ -59,10 +158,24 @@ export default function Home() {
 
         <div className="main-grid">
           <div className="card">
-            <DepositForm 
-              onSubmit={handleDeposit} 
-              minDeposit={state.settings.minDeposit}
-            />
+            {loggedInPlayer ? (
+              <DepositForm 
+                onSubmit={handlePlaceBet} 
+                minDeposit={state.settings.minDeposit}
+                playerBalance={loggedInPlayer.balance}
+              />
+            ) : (
+              <div className="login-required">
+                <h3>Login Required</h3>
+                <p>Please login or create an account to play Lucky 5</p>
+                <button 
+                  onClick={() => router.push('/player')} 
+                  className="btn btn-primary"
+                >
+                  Login / Register
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="card">

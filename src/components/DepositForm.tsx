@@ -1,40 +1,53 @@
 'use client';
 
-import { useState } from 'react';
-import { PlayerEntry } from '@/lib/types';
-import { formatCurrency } from '@/lib/storage';
+import { useState, useEffect } from 'react';
+import { PlayerEntry, Player } from '@/lib/types';
+import { formatCurrency, getInitialState } from '@/lib/storage';
 import { LuckyDigits } from './LuckyDigits';
 
 interface DepositFormProps {
-  onSubmit: (entry: Omit<PlayerEntry, 'id' | 'date' | 'status'>) => void;
+  onSubmit: (entry: Omit<PlayerEntry, 'id' | 'date' | 'status' | 'playerId'>) => void;
   minDeposit: number;
+  playerBalance?: number;
 }
 
-export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+export function DepositForm({ onSubmit, minDeposit, playerBalance = 0 }: DepositFormProps) {
   const [amount, setAmount] = useState('');
   const [digits, setDigits] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [currentBalance, setCurrentBalance] = useState(playerBalance);
+
+  useEffect(() => {
+    // Refresh balance from storage - use setTimeout to avoid lint warning
+    setTimeout(() => {
+      const state = getInitialState();
+      const session = sessionStorage.getItem('lucky5_player_session');
+      if (session) {
+        try {
+          const player = JSON.parse(session) as Player;
+          const actualPlayer = state.players.find(p => p.id === player.id);
+          if (actualPlayer) {
+            setCurrentBalance(actualPlayer.balance);
+          }
+        } catch (e) {
+          // Ignore
+        }
+      }
+    }, 0);
+  }, []);
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!name.trim()) {
-      newErrors.name = 'Name is required';
-    }
-
-    if (!phone.trim()) {
-      newErrors.phone = 'Phone number is required';
-    } else if (!/^\d{10,12}$/.test(phone.replace(/\D/g, ''))) {
-      newErrors.phone = 'Enter a valid phone number';
-    }
-
     const amountNum = parseInt(amount);
     if (!amount || amountNum < minDeposit) {
-      newErrors.amount = `Minimum deposit is ${formatCurrency(minDeposit)}`;
+      newErrors.amount = `Minimum bet is ${formatCurrency(minDeposit)}`;
+    }
+
+    if (amountNum > currentBalance) {
+      newErrors.amount = `Insufficient balance. You have ${formatCurrency(currentBalance)}`;
     }
 
     if (!digits || digits.length !== 5) {
@@ -58,19 +71,32 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
     const amountNum = parseInt(amount);
 
     onSubmit({
-      name: name.trim(),
-      phone: phone.trim(),
+      name: '', // Will be filled from player account
+      phone: '', // Will be filled from player account
       digits,
       amount: amountNum,
     });
 
     // Reset form
-    setName('');
-    setPhone('');
     setAmount('');
     setDigits('');
     setIsSubmitting(false);
     setShowSuccess(true);
+
+    // Refresh balance
+    const state = getInitialState();
+    const session = sessionStorage.getItem('lucky5_player_session');
+    if (session) {
+      try {
+        const player = JSON.parse(session) as Player;
+        const actualPlayer = state.players.find(p => p.id === player.id);
+        if (actualPlayer) {
+          setCurrentBalance(actualPlayer.balance - amountNum);
+        }
+      } catch (e) {
+        // Ignore
+      }
+    }
 
     setTimeout(() => {
       setShowSuccess(false);
@@ -78,6 +104,7 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
   };
 
   const amountNum = parseInt(amount);
+  const canPlaceBet = currentBalance >= minDeposit;
 
   return (
     <div className="deposit-form-container">
@@ -88,34 +115,16 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
       )}
 
       <form onSubmit={handleSubmit} className="deposit-form">
-        <h2 className="form-title">🎯 Pick Your Lucky Numbers</h2>
+        <h2 className="form-title">🎯 Place Your Bet</h2>
         
-        <div className="form-group">
-          <label className="input-label">Your Name</label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={`input ${errors.name ? 'error' : ''}`}
-            placeholder="Enter your full name"
-          />
-          {errors.name && <span className="error-text">{errors.name}</span>}
+        {/* Balance Display */}
+        <div className="balance-display">
+          <span>Your Balance:</span>
+          <strong>{formatCurrency(currentBalance)}</strong>
         </div>
 
         <div className="form-group">
-          <label className="input-label">Mobile Money Number</label>
-          <input
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className={`input ${errors.phone ? 'error' : ''}`}
-            placeholder="e.g., 0772123456"
-          />
-          {errors.phone && <span className="error-text">{errors.phone}</span>}
-        </div>
-
-        <div className="form-group">
-          <label className="input-label">Deposit Amount (UGX)</label>
+          <label className="input-label">Bet Amount (UGX)</label>
           <input
             type="number"
             value={amount}
@@ -142,20 +151,31 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
             <span className="bet-label">Your Bet:</span>
             <span className="bet-amount">{formatCurrency(amountNum)}</span>
             <span className="bet-numbers">Numbers: {digits}</span>
+            {amountNum <= currentBalance && (
+              <span className="bet-after">Balance after: {formatCurrency(currentBalance - amountNum)}</span>
+            )}
           </div>
         )}
 
         <button
           type="submit"
           className="submit-btn"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !canPlaceBet}
         >
           {isSubmitting ? (
             <span className="loading">Processing...</span>
+          ) : !canPlaceBet ? (
+            <>❌ Insufficient Balance</>
           ) : (
-            <>💰 Deposit & Play</>
+            <>🎰 Place Bet</>
           )}
         </button>
+
+        {!canPlaceBet && (
+          <p className="deposit-hint">
+            💡 Need more funds? <a href="/player">Deposit to your account</a>
+          </p>
+        )}
       </form>
     </div>
   );

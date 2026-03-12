@@ -1,4 +1,4 @@
-import { AppState, PlayerEntry, Transaction, DEFAULT_SETTINGS } from './types';
+import { AppState, Player, PlayerEntry, Transaction, DEFAULT_SETTINGS } from './types';
 
 const STORAGE_KEY = 'lucky5_app_state';
 
@@ -9,6 +9,7 @@ export function generateId(): string {
 export function getInitialState(): AppState {
   if (typeof window === 'undefined') {
     return {
+      players: [],
       entries: [],
       transactions: [],
       settings: DEFAULT_SETTINGS,
@@ -18,13 +19,19 @@ export function getInitialState(): AppState {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
-      return JSON.parse(stored);
+      const parsed = JSON.parse(stored);
+      // Ensure players array exists for backwards compatibility
+      if (!parsed.players) {
+        parsed.players = [];
+      }
+      return parsed;
     }
   } catch (e) {
     console.error('Error reading from localStorage:', e);
   }
 
   return {
+    players: [],
     entries: [],
     transactions: [],
     settings: DEFAULT_SETTINGS,
@@ -44,10 +51,11 @@ export function saveState(state: AppState): void {
 export function addEntry(entry: PlayerEntry, state: AppState): AppState {
   const newTransaction: Transaction = {
     id: generateId(),
-    type: 'deposit',
+    type: 'bet',
     amount: entry.amount,
     date: new Date().toISOString(),
     entryId: entry.id,
+    playerId: entry.playerId,
   };
 
   const newState: AppState = {
@@ -65,21 +73,35 @@ export function updateEntryStatus(
   prize: number | undefined,
   state: AppState
 ): AppState {
-  const entries = state.entries.map((entry) =>
-    entry.id === entryId ? { ...entry, status, prize } : entry
+  const entry = state.entries.find((e) => e.id === entryId);
+  if (!entry) return state;
+
+  const entries = state.entries.map((e) =>
+    e.id === entryId ? { ...e, status, prize } : e
   );
 
   let transactions = state.transactions;
+  let players = state.players;
   
-  // If winner, add a prize transaction
-  if (status === 'winner' && prize && prize > 0) {
+  // If winner, add winnings to player balance and create win transaction
+  if (status === 'winner' && prize && prize > 0 && entry.playerId) {
+    const playerIndex = players.findIndex((p) => p.id === entry.playerId);
+    if (playerIndex !== -1) {
+      players = [...players];
+      players[playerIndex] = {
+        ...players[playerIndex],
+        balance: players[playerIndex].balance + prize,
+      };
+    }
+    
     transactions = [
       {
         id: generateId(),
-        type: 'withdrawal',
+        type: 'win',
         amount: prize,
         date: new Date().toISOString(),
         entryId,
+        playerId: entry.playerId,
       },
       ...transactions,
     ];
@@ -89,6 +111,7 @@ export function updateEntryStatus(
     ...state,
     entries,
     transactions,
+    players,
   };
   
   saveState(newState);
@@ -152,7 +175,220 @@ export function formatDate(dateString: string): string {
   });
 }
 
-// Generate random 5 digits for the lottery draw
+// Player account functions
+
+// Register a new player
+export function registerPlayer(
+  name: string,
+  phone: string,
+  pin: string,
+  state: AppState
+): { success: boolean; player?: Player; error?: string } {
+  // Check if phone already exists
+  const existingPlayer = state.players.find((p) => p.phone === phone);
+  if (existingPlayer) {
+    return { success: false, error: 'Phone number already registered' };
+  }
+
+  // Check if name already exists
+  const existingName = state.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  if (existingName) {
+    return { success: false, error: 'Username already taken' };
+  }
+
+  const newPlayer: Player = {
+    id: generateId(),
+    name,
+    phone,
+    pin,
+    balance: 0,
+    createdAt: new Date().toISOString(),
+  };
+
+  const newState: AppState = {
+    ...state,
+    players: [...state.players, newPlayer],
+  };
+
+  saveState(newState);
+  return { success: true, player: newPlayer };
+}
+
+// Login a player
+export function loginPlayer(
+  phoneOrName: string,
+  pin: string,
+  state: AppState
+): { success: boolean; player?: Player; error?: string } {
+  const player = state.players.find(
+    (p) => (p.phone === phoneOrName || p.name.toLowerCase() === phoneOrName.toLowerCase()) && p.pin === pin
+  );
+
+  if (!player) {
+    return { success: false, error: 'Invalid phone/username or PIN' };
+  }
+
+  return { success: true, player };
+}
+
+// Get player by ID
+export function getPlayerById(playerId: string, state: AppState): Player | undefined {
+  return state.players.find((p) => p.id === playerId);
+}
+
+// Deposit money to player account
+export function playerDeposit(
+  playerId: string,
+  amount: number,
+  state: AppState
+): { success: boolean; newBalance?: number; error?: string } {
+  const playerIndex = state.players.findIndex((p) => p.id === playerId);
+  if (playerIndex === -1) {
+    return { success: false, error: 'Player not found' };
+  }
+
+  const newBalance = state.players[playerIndex].balance + amount;
+  const updatedPlayers = [...state.players];
+  updatedPlayers[playerIndex] = { ...updatedPlayers[playerIndex], balance: newBalance };
+
+  const newTransaction: Transaction = {
+    id: generateId(),
+    type: 'deposit',
+    amount,
+    date: new Date().toISOString(),
+    playerId,
+  };
+
+  const newState: AppState = {
+    ...state,
+    players: updatedPlayers,
+    transactions: [newTransaction, ...state.transactions],
+  };
+
+  saveState(newState);
+  return { success: true, newBalance };
+}
+
+// Withdraw money from player account
+export function playerWithdraw(
+  playerId: string,
+  amount: number,
+  phone: string,
+  state: AppState
+): { success: boolean; newBalance?: number; error?: string } {
+  const playerIndex = state.players.findIndex((p) => p.id === playerId);
+  if (playerIndex === -1) {
+    return { success: false, error: 'Player not found' };
+  }
+
+  if (state.players[playerIndex].balance < amount) {
+    return { success: false, error: 'Insufficient balance' };
+  }
+
+  const newBalance = state.players[playerIndex].balance - amount;
+  const updatedPlayers = [...state.players];
+  updatedPlayers[playerIndex] = { ...updatedPlayers[playerIndex], balance: newBalance };
+
+  const newTransaction: Transaction = {
+    id: generateId(),
+    type: 'withdrawal',
+    amount,
+    phone,
+    date: new Date().toISOString(),
+    playerId,
+  };
+
+  const newState: AppState = {
+    ...state,
+    players: updatedPlayers,
+    transactions: [newTransaction, ...state.transactions],
+  };
+
+  saveState(newState);
+  return { success: true, newBalance };
+}
+
+// Deduct bet amount from player balance
+export function placeBet(
+  playerId: string,
+  amount: number,
+  state: AppState
+): { success: boolean; newBalance?: number; error?: string } {
+  const playerIndex = state.players.findIndex((p) => p.id === playerId);
+  if (playerIndex === -1) {
+    return { success: false, error: 'Player not found' };
+  }
+
+  if (state.players[playerIndex].balance < amount) {
+    return { success: false, error: 'Insufficient balance' };
+  }
+
+  const newBalance = state.players[playerIndex].balance - amount;
+  const updatedPlayers = [...state.players];
+  updatedPlayers[playerIndex] = { ...updatedPlayers[playerIndex], balance: newBalance };
+
+  const newTransaction: Transaction = {
+    id: generateId(),
+    type: 'bet',
+    amount,
+    date: new Date().toISOString(),
+    playerId,
+  };
+
+  const newState: AppState = {
+    ...state,
+    players: updatedPlayers,
+    transactions: [newTransaction, ...state.transactions],
+  };
+
+  saveState(newState);
+  return { success: true, newBalance };
+}
+
+// Add winnings to player balance
+export function addWinnings(
+  playerId: string,
+  amount: number,
+  entryId: string,
+  state: AppState
+): { success: boolean; newBalance?: number; error?: string } {
+  const playerIndex = state.players.findIndex((p) => p.id === playerId);
+  if (playerIndex === -1) {
+    return { success: false, error: 'Player not found' };
+  }
+
+  const newBalance = state.players[playerIndex].balance + amount;
+  const updatedPlayers = [...state.players];
+  updatedPlayers[playerIndex] = { ...updatedPlayers[playerIndex], balance: newBalance };
+
+  const newTransaction: Transaction = {
+    id: generateId(),
+    type: 'win',
+    amount,
+    date: new Date().toISOString(),
+    playerId,
+    entryId,
+  };
+
+  const newState: AppState = {
+    ...state,
+    players: updatedPlayers,
+    transactions: [newTransaction, ...state.transactions],
+  };
+
+  saveState(newState);
+  return { success: true, newBalance };
+}
+
+// Get player transactions
+export function getPlayerTransactions(playerId: string, state: AppState): Transaction[] {
+  return state.transactions.filter((t) => t.playerId === playerId);
+}
+
+// Get player entries
+export function getPlayerEntries(playerId: string, state: AppState): PlayerEntry[] {
+  return state.entries.filter((entry) => entry.playerId === playerId);
+}
 export function getProfit(state: AppState): number {
   const totalDeposits = getTotalDeposits(state);
   const totalPayouts = getTotalWithdrawals(state);

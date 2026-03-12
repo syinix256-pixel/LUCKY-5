@@ -13,6 +13,7 @@ import { getInitialState, addEntry, updateEntryStatus, addWithdrawal, getAvailab
 function initializeState(): AppState {
   if (typeof window === 'undefined') {
     return {
+      players: [],
       entries: [],
       transactions: [],
       settings: { minDeposit: 500, prizeMultiplier: 10, adminPhone: '' },

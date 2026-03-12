@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AdminStats } from '@/components/AdminStats';
 import { PlayerTable } from '@/components/PlayerTable';
@@ -21,9 +22,18 @@ function initializeState(): AppState {
 }
 
 export default function AdminPage() {
+  const router = useRouter();
   const [state, setState] = useState<AppState | null>(() => initializeState());
   const [selectedWinner, setSelectedWinner] = useState<PlayerEntry | null>(null);
   const [prizeInput, setPrizeInput] = useState('');
+
+  useEffect(() => {
+    // Check if admin is authenticated
+    const isAuthenticated = sessionStorage.getItem('admin_auth');
+    if (!isAuthenticated) {
+      router.push('/admin/login');
+    }
+  }, [router]);
 
   const handleMarkWinner = (entryId: string) => {
     if (!state) return;
@@ -59,6 +69,11 @@ export default function AdminPage() {
     setState(addWithdrawal(amount, phone, state));
   };
 
+  const handleLogout = () => {
+    sessionStorage.removeItem('admin_auth');
+    router.push('/admin/login');
+  };
+
   if (!state) {
     return (
       <div className="admin-container">
@@ -76,12 +91,15 @@ export default function AdminPage() {
       <div className="admin-header">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <h1 className="admin-title">🎰 Lucky 7 Admin Dashboard</h1>
+            <h1 className="admin-title">🎰 Lucky 5 Admin Dashboard</h1>
             <p className="admin-subtitle">Manage players and pick winners</p>
           </div>
           <Link href="/" className="nav-link" style={{ background: 'var(--primary)', color: 'white' }}>
             ← Back to Game
           </Link>
+          <button onClick={handleLogout} className="nav-link" style={{ background: 'var(--accent)', color: 'white', border: 'none', cursor: 'pointer' }}>
+            Logout
+          </button>
         </div>
       </div>
 

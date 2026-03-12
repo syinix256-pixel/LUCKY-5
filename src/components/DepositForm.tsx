@@ -37,8 +37,8 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
       newErrors.amount = `Minimum deposit is ${formatCurrency(minDeposit)}`;
     }
 
-    if (digits.length !== 7) {
-      newErrors.digits = 'Please enter all 7 digits';
+    if (digits.length !== 5) {
+      newErrors.digits = 'Please enter all 5 digits';
     }
 
     setErrors(newErrors);
@@ -131,7 +131,7 @@ export function DepositForm({ onSubmit, minDeposit }: DepositFormProps) {
         />
         {errors.digits && <span className="error-text digits-error">{errors.digits}</span>}
 
-        {amountNum >= minDeposit && digits.length === 7 && (
+        {amountNum >= minDeposit && digits.length === 5 && (
           <div className="bet-preview">
             <span className="bet-label">Your Bet:</span>
             <span className="bet-amount">{formatCurrency(amountNum)}</span>

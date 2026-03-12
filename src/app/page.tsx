@@ -53,8 +53,8 @@ export default function Home() {
       
       <main className="container">
         <section className="hero">
-          <h1>LUCKY <span>7</span></h1>
-          <p>Pick your lucky 7 digits and win big! Deposit as low as UGX 500 and test your luck.</p>
+          <h1>LUCKY <span>5</span></h1>
+          <p>Pick your lucky 5 digits and win big! Deposit as low as UGX 500 and test your luck.</p>
         </section>
 
         <div className="main-grid">
@@ -82,8 +82,8 @@ export default function Home() {
             
             <div className="step-card">
               <div className="step-number">2</div>
-              <h3 className="step-title">Pick 7 Digits</h3>
-              <p className="step-desc">Choose your lucky 7 numbers from 0-9</p>
+              <h3 className="step-title">Pick 5 Digits</h3>
+              <p className="step-desc">Choose your lucky 5 numbers from 0-9</p>
             </div>
             
             <div className="step-card">
@@ -110,23 +110,11 @@ export default function Home() {
               </thead>
               <tbody>
                 <tr>
-                  <td>7 Digits (Jackpot)</td>
-                  <td>10,000x your bet</td>
-                </tr>
-                <tr>
-                  <td>6 Digits</td>
-                  <td>1,000x your bet</td>
-                </tr>
-                <tr>
-                  <td>5 Digits</td>
-                  <td>100x your bet</td>
+                  <td>5 Digits (Jackpot)</td>
+                  <td>3.5x your bet</td>
                 </tr>
                 <tr>
                   <td>4 Digits</td>
-                  <td>10x your bet</td>
-                </tr>
-                <tr>
-                  <td>3 Digits</td>
                   <td>2x your bet</td>
                 </tr>
               </tbody>

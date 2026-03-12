@@ -1,6 +1,6 @@
 import { AppState, PlayerEntry, Transaction, DEFAULT_SETTINGS } from './types';
 
-const STORAGE_KEY = 'lucky7_app_state';
+const STORAGE_KEY = 'lucky5_app_state';
 
 export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);

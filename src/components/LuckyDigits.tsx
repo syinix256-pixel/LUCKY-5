@@ -12,7 +12,7 @@ export function LuckyDigits({ value, onChange, error }: LuckyDigitsProps) {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   // Initialize value with empty digits if needed
-  const digits = value.padEnd(7, '').split('');
+  const digits = value.padEnd(5, '').split('');
 
   const handleChange = (index: number, digit: string) => {
     if (!/^\d*$/.test(digit)) return;
@@ -24,7 +24,7 @@ export function LuckyDigits({ value, onChange, error }: LuckyDigitsProps) {
     onChange(newValue);
 
     // Auto-advance to next input
-    if (digit && index < 6) {
+    if (digit && index < 4) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -37,18 +37,18 @@ export function LuckyDigits({ value, onChange, error }: LuckyDigitsProps) {
 
   const handlePaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 7);
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 5);
     if (pasted) {
       onChange(padded);
     }
   };
 
-  // Ensure we have exactly 7 characters
-  const padded = value.padEnd(7, ' ').slice(0, 7);
+  // Ensure we have exactly 5 characters
+  const padded = value.padEnd(5, ' ').slice(0, 5);
 
   return (
     <div className="lucky-digits-container">
-      <label className="input-label">Your Lucky 7 Digits</label>
+      <label className="input-label">Your Lucky 5 Digits</label>
       <div className="digits-display">
         {padded.split('').map((digit, index) => (
           <div
@@ -60,7 +60,7 @@ export function LuckyDigits({ value, onChange, error }: LuckyDigitsProps) {
         ))}
       </div>
       <div className="digits-input-row">
-        {Array.from({ length: 7 }).map((_, index) => (
+        {Array.from({ length: 5 }).map((_, index) => (
           <input
             key={index}
             ref={(el) => { inputRefs.current[index] = el; }}
@@ -77,7 +77,7 @@ export function LuckyDigits({ value, onChange, error }: LuckyDigitsProps) {
           />
         ))}
       </div>
-      <p className="input-hint">Enter 7 digits (0-9). Auto-advances on input.</p>
+      <p className="input-hint">Enter 5 digits (0-9). Auto-advances on input.</p>
     </div>
   );
 }

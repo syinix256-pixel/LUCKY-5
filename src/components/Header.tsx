@@ -8,7 +8,7 @@ export function Header() {
       <div className="header-content">
         <Link href="/" className="logo">
           <span className="logo-icon">💰</span>
-          <span className="logo-text">LUCKY 7</span>
+          <span className="logo-text">LUCKY 5</span>
         </Link>
         
         <nav className="nav">

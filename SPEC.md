@@ -1,10 +1,10 @@
-# Lucky 7 - Game Specification
+# Lucky 5 - Game Specification
 
 ## Project Overview
 
-- **Project Name**: Lucky 7
+- **Project Name**: Lucky 5
 - **Type**: Web Application (Game/Dashboard)
-- **Core Functionality**: A lottery-style game where players deposit money (minimum UGX 500), select 7 lucky digits, and the admin determines winners from deposited entries.
+- **Core Functionality**: A lottery-style game where players deposit money (minimum UGX 500), select 5 lucky digits, and the admin determines winners from deposited entries.
 - **Target Users**: Game players and admin/operator
 
 ---
@@ -55,7 +55,8 @@
 
 **Pages**:
 1. **Home/Player Page** (`/`) - Main game interface
-2. **Admin Dashboard** (`/admin`) - For managing game and picking winners
+2. **Admin Login** (`/admin/login`) - Admin authentication
+3. **Admin Dashboard** (`/admin`) - For managing game and picking winners
 
 ---
 
@@ -63,7 +64,7 @@
 
 ### 1. Navigation Header
 
-- Logo: "LUCKY 7" with gold coin icon
+- Logo: "LUCKY 5" with gold coin icon
 - Nav links: Play Now, How to Play, Admin Login
 - Sticky on scroll
 
@@ -73,10 +74,10 @@
   - Player Name (text input, required)
   - Phone Number (text input, required - for mobile money)
   - Deposit Amount (number input, min UGX 500, required)
-- **Lucky 7 Digits Selection**:
-  - 7 digit input boxes (0-9)
+- **Lucky 5 Digits Selection**:
+  - 5 digit input boxes (0-9)
   - Auto-advance to next box on input
-  - Display as grouped: XXX XXXX format
+  - Display as grouped: XX XXX format
 - **Submit Button**: "Deposit & Play" - green, prominent
 - **Validation**: All fields required, min deposit UGX 500
 
@@ -88,13 +89,18 @@
 
 ### 4. Admin Dashboard
 
+- **Admin Authentication**:
+  - Login page with username/password
+  - Credentials: username: admink2, password: admin2i
+  - Session-based authentication
+  - Logout button
 - **Stats Cards**:
   - Total Deposits
   - Total Players
   - Total Winners Picked
   - Available Balance (for withdrawal)
 - **Player Entries Table**:
-  - Name, Phone, Amount, 7 Digits, Date, Status
+  - Name, Phone, Amount, 5 Digits, Date, Status
   - Filter by date, status
   - Action buttons: Mark as Winner, Mark as Lost
 - **Withdrawal Section**:
@@ -117,26 +123,33 @@
 1. **Player Registration & Deposit**
    - Minimum deposit: UGX 500
    - Player enters name, phone number
-   - Selects 7 lucky digits (0-9 each)
+   - Selects 5 lucky digits (0-9 each)
    - Deposit creates virtual account entry
 
-2. **Virtual Account System**
+2. **Admin Authentication**
+   - Login page at /admin/login
+   - Username: admink2, Password: admin2i
+   - Session-based auth stored in sessionStorage
+   - Protected admin dashboard routes
+   - Logout functionality
+
+3. **Virtual Account System**
    - Tracks all deposits
    - Shows running balance
    - Records all transactions with timestamps
 
-3. **Admin Dashboard**
+4. **Admin Dashboard**
    - View all player entries
    - Filter/sort entries by date, status
    - Manually mark entries as Winner or Lost
    - View total balance available for withdrawal
 
-4. **Withdrawal System**
+5. **Withdrawal System**
    - Admin can withdraw available balance
    - Enter mobile money number
    - Records withdrawal history
 
-5. **Winner Determination**
+6. **Winner Determination**
    - Admin reviews all deposited numbers
    - Manually selects winners
    - Winners marked with status update
@@ -144,11 +157,8 @@
 
 ### Prize Structure (Configurable)
 
-- Match all 7 digits: 10,000x bet
-- Match 6 digits: 1,000x bet
-- Match 5 digits: 100x bet
-- Match 4 digits: 10x bet
-- Match 3 digits: 2x bet
+- Match all 5 digits: 3.5x bet
+- Match 4 digits: 2x bet
 - Default: Admin determines prize manually
 
 ### Data Storage
@@ -164,12 +174,13 @@
 
 - [ ] Can deposit minimum UGX 500
 - [ ] Can enter name and phone number
-- [ ] Can select exactly 7 digits
+- [ ] Can select exactly 5 digits
 - [ ] Receives confirmation of deposit
 - [ ] Can see their deposit history
 
 ### Admin Features
 
+- [ ] Can login with username/password
 - [ ] Can view all player entries in table
 - [ ] Can filter entries by date
 - [ ] Can mark entries as Winner or Lost
@@ -194,13 +205,15 @@ src/
 ├── app/
 │   ├── page.tsx              # Player/Home page
 │   ├── admin/
+│   │   ├── login/
+│   │   │   └── page.tsx    # Admin login page
 │   │   └── page.tsx         # Admin dashboard
 │   ├── layout.tsx           # Root layout
 │   └── globals.css          # Global styles
 ├── components/
 │   ├── Header.tsx           # Navigation header
 │   ├── DepositForm.tsx      # Player deposit form
-│   ├── LuckyDigits.tsx      # 7-digit selector
+│   ├── LuckyDigits.tsx      # 5-digit selector
 │   ├── VirtualAccount.tsx   # Account balance display
 │   ├── AdminStats.tsx       # Stats cards
 │   ├── PlayerTable.tsx      # Player entries table

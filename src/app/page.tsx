@@ -224,7 +224,7 @@ export default function Home() {
               <tbody>
                 <tr>
                   <td>5 Digits (Jackpot)</td>
-                  <td>3.5x your bet</td>
+                  <td>5x your bet</td>
                 </tr>
                 <tr>
                   <td>4 Digits (First 4 in order)</td>

@@ -248,7 +248,7 @@ export default function AdminPage() {
               <ul style={{ paddingLeft: '1.25rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
                 <li style={{ marginBottom: '0.5rem' }}>Generate winning numbers first</li>
                 <li style={{ marginBottom: '0.5rem' }}>Click &quot;Check All Entries&quot; to auto-verify winners</li>
-                <li style={{ marginBottom: '0.5rem' }}>5 digits match = 3.5x prize</li>
+                <li style={{ marginBottom: '0.5rem' }}>5 digits match = 5x prize</li>
                 <li style={{ marginBottom: '0.5rem' }}>4 digits match = 2x prize</li>
                 <li>Or manually mark winners/losers</li>
               </ul>

@@ -158,8 +158,9 @@
 ### Prize Structure (Configurable)
 
 - Match all 5 digits: 3.5x bet
-- Match 4 digits: 2x bet
+- Match first 4 digits (in order): 2x bet
 - Default: Admin determines prize manually
+- **Note**: For 4-digit wins, the FIRST 4 digits must match in exact order (positions 1-4)
 
 ### Data Storage
 

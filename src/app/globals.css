@@ -579,6 +579,13 @@ body {
   color: var(--primary-dark);
 }
 
+.prize-note {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
 /* Admin Page Styles */
 .admin-container {
   max-width: 1400px;

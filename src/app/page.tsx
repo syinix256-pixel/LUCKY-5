@@ -114,11 +114,12 @@ export default function Home() {
                   <td>3.5x your bet</td>
                 </tr>
                 <tr>
-                  <td>4 Digits</td>
+                  <td>4 Digits (First 4 in order)</td>
                   <td>2x your bet</td>
                 </tr>
               </tbody>
             </table>
+            <p className="prize-note">* First 4 digits must match in exact order to win</p>
           </div>
         </section>
       </main>
